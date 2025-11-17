@@ -206,7 +206,6 @@ def decrypt_message(ciphertext_bits, key='cptlulus'):
     plaintext_bits = decrypt_block(ciphertext_bits, subkeys)
     return bitstring_to_bytes(plaintext_bits).decode('utf-8').strip()
 
-# ===== Tambahan: utilitas RSA sederhana untuk distribusi kunci DES =====
 
 def is_prime(n):
     if n < 2:
@@ -222,7 +221,6 @@ def is_prime(n):
 
 def generate_prime(bits=16):
     while True:
-        # pastikan bit tertinggi dan terendah = 1 (ganjil, panjang bit pas)
         p = random.getrandbits(bits) | (1 << (bits - 1)) | 1
         if is_prime(p):
             return p
@@ -283,14 +281,14 @@ def rsa_encrypt_des_key(des_key_str, e, n):
     """
     Enkripsi kunci DES (string 8 digit) menjadi integer ciphertext dengan RSA.
     """
-    m = int(des_key_str)   # 0..99_999_999
+    m = int(des_key_str)
     c = pow(m, e, n)
-    return c               # dikembalikan sebagai integer
+    return c
 
 def rsa_decrypt_des_key(cipher_int, d, n):
     """
     Dekripsi integer ciphertext menjadi string kunci DES 8 digit.
     """
     m = pow(cipher_int, d, n)
-    des_key_str = str(m).zfill(8)  # tambahkan leading zero kalau perlu
+    des_key_str = str(m).zfill(8)
     return des_key_str

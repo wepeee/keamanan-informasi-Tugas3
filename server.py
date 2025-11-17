@@ -3,7 +3,6 @@ from des_utils import encrypt_message, decrypt_message, generate_des_key, rsa_en
 
 app = Flask(__name__)
 
-# Global untuk menyimpan public key client dan session key DES
 CLIENT_N = None
 CLIENT_E = None
 SESSION_DES_KEY = None
@@ -28,14 +27,11 @@ def init_session():
     except (TypeError, ValueError):
         return jsonify({"error": "Format n/e tidak valid"}), 400
 
-    # Generate kunci DES acak untuk sesi ini
     SESSION_DES_KEY = generate_des_key()
     print(f"[INFO] DES session key (server side): {SESSION_DES_KEY}")
 
-    # Enkripsi kunci DES dengan public key client
     enc_key = rsa_encrypt_des_key(SESSION_DES_KEY, CLIENT_E, CLIENT_N)
 
-    # Kirim ciphertext (integer) ke client
     return jsonify({"encrypted_des_key": enc_key})
 
 @app.route("/send", methods=["POST"])
@@ -53,18 +49,16 @@ def receive_message():
     if SESSION_DES_KEY is None:
         return jsonify({"error": "Session key belum diinisialisasi. Panggil /init_session dulu."}), 400
 
-    data = request.get_json(force=True)   # force JSON parse
+    data = request.get_json(force=True)
     print("\n[DEBUG] Data /send diterima:", data)
 
     encrypted_text = data.get("cipher", "")
     if not encrypted_text:
         return jsonify({"error": "Field 'cipher' kosong"}), 400
 
-    # Dekripsi pesan dari client dengan DES session key
     decrypted = decrypt_message(encrypted_text, key=SESSION_DES_KEY)
     print("[Decrypted dari client]:", decrypted)
 
-    # Ambil balasan dari user server, lalu enkripsi juga dengan DES session key
     reply_text = input("Balas pesan: ")
     reply_encrypted = encrypt_message(reply_text, key=SESSION_DES_KEY)
     return jsonify({"reply": reply_encrypted})
