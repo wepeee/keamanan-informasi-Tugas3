@@ -205,3 +205,92 @@ def decrypt_message(ciphertext_bits, key='cptlulus'):
     subkeys = key_schedule(key)
     plaintext_bits = decrypt_block(ciphertext_bits, subkeys)
     return bitstring_to_bytes(plaintext_bits).decode('utf-8').strip()
+
+# ===== Tambahan: utilitas RSA sederhana untuk distribusi kunci DES =====
+
+def is_prime(n):
+    if n < 2:
+        return False
+    if n % 2 == 0:
+        return n == 2
+    i = 3
+    while i * i <= n:
+        if n % i == 0:
+            return False
+        i += 2
+    return True
+
+def generate_prime(bits=16):
+    while True:
+        # pastikan bit tertinggi dan terendah = 1 (ganjil, panjang bit pas)
+        p = random.getrandbits(bits) | (1 << (bits - 1)) | 1
+        if is_prime(p):
+            return p
+
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+def egcd(a, b):
+    if b == 0:
+        return a, 1, 0
+    g, x1, y1 = egcd(b, a % b)
+    x = y1
+    y = x1 - (a // b) * y1
+    return g, x, y
+
+def modinv(a, m):
+    g, x, y = egcd(a, m)
+    if g != 1:
+        raise ValueError("Modular inverse tidak ada")
+    return x % m
+
+def generate_rsa_keys():
+    """
+    Menghasilkan pasangan kunci RSA sederhana:
+    - public key  : (n, e)
+    - private key : (n, d)
+    Untuk keperluan tugas, cukup pakai prime 16-bit.
+    """
+    p = generate_prime(16)
+    q = generate_prime(16)
+    while q == p:
+        q = generate_prime(16)
+    n = p * q
+    phi = (p - 1) * (q - 1)
+
+    e = 65537
+    if phi <= e or gcd(e, phi) != 1:
+        e = 3
+        while gcd(e, phi) != 1:
+            e += 2
+
+    d = modinv(e, phi)
+    return n, e, d
+
+def generate_des_key(length=8):
+    """
+    Membuat kunci DES berupa string 8 digit angka (contoh: '93847615').
+    String ini:
+    - dipakai langsung sebagai key untuk DES (diubah ke bit ASCII)
+    - juga diubah ke integer (base 10) untuk dienkripsi RSA
+    """
+    digits = "0123456789"
+    return ''.join(random.choice(digits) for _ in range(length))
+
+def rsa_encrypt_des_key(des_key_str, e, n):
+    """
+    Enkripsi kunci DES (string 8 digit) menjadi integer ciphertext dengan RSA.
+    """
+    m = int(des_key_str)   # 0..99_999_999
+    c = pow(m, e, n)
+    return c               # dikembalikan sebagai integer
+
+def rsa_decrypt_des_key(cipher_int, d, n):
+    """
+    Dekripsi integer ciphertext menjadi string kunci DES 8 digit.
+    """
+    m = pow(cipher_int, d, n)
+    des_key_str = str(m).zfill(8)  # tambahkan leading zero kalau perlu
+    return des_key_str
